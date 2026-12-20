@@ -1,3 +1,9 @@
+function nop() end
+function causeStackOverflow(...)
+	causeStackOverflow(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+	nop()
+end
+
 -- Called when a command is entered into chat, does not trigger if sent by server.
 ---@param full_message string The full message that was sent
 ---@param peer_id number The peer ID of the player who sent the message
@@ -8,6 +14,8 @@
 function onCustomCommand(full_message, peer_id, is_admin, is_auth, command, ...)
 	if command == "?error" then
 		error("This function doesn't actually exist!")
+	elseif command == "?overflow" then
+		causeStackOverflow()
 	elseif command == "ssswtool_trace_error" then
 		-- We can detect our own errors immediately after they happen!
 		-- This is run before any other SW callback gets run.

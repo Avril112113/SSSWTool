@@ -17,17 +17,26 @@ SSSW_DBG._server = {
 	announce = server.announce,
 	getAddonData = server.getAddonData,
 	getAddonIndex = server.getAddonIndex,
-	httpGet = server.httpGet,
+	setOilSpill = server.setOilSpill,
 	command = server.command,
 }
 ---@type string[]
 SSSW_DBG.expected_stack_onTick = {}
 ---@type string[]
-SSSW_DBG.expected_stack_httpReply = {}
+SSSW_DBG.expected_stack_onOilSpill = {}
 ---@type string[]
 SSSW_DBG.expected_stack_onCustomCommand = {}  -- Only used with another addon triggering the check
 
 function SSSW_DBG._trace_enter(id)
+	-- LuaJIT default max stack is 65500, but that likely ins't only the call stack!
+	if #SSSW_DBG._stack >= 16375 then
+		debug.log("[SW] [ERROR] SSSWTool detected probable stack overflow! (see below for stacktrace)")
+		local addonIndex = SSSW_DBG._server.getAddonIndex()  -- Can't fail if we don't pass arg.
+		local addonData = SSSW_DBG._server.getAddonData(addonIndex)
+		SSSW_DBG._server.announce(addonData.name, "[ERROR] SSSWTool detected probable stack overflow! (see below for stacktrace)", -1)
+		---@diagnostic disable-next-line: undefined-global
+		intentional_error_stack_overflow()
+	end
 	table.insert(SSSW_DBG._stack, #SSSW_DBG._stack+1, id)
 end
 
@@ -67,13 +76,13 @@ function SSSW_DBG._hook_tbl(tbl, path)
 	end
 end
 
-function SSSW_DBG._sendCheckStackHttp()
-	SSSW_DBG._server.httpGet(0, "SSSWTool-tracing-check_stack")
+function SSSW_DBG._triggerOilSpill()
+	SSSW_DBG._server.setOilSpill(matrix.translation(127500, 0, 127500), 0.00005)
 end
 
-function SSSW_DBG._handleHttp(port, request)
-	if port == 0 and request == "SSSWTool-tracing-check_stack" then
-		SSSW_DBG.check_stack(SSSW_DBG.expected_stack_httpReply)
+function SSSW_DBG._handleOnOilSpill(tile_x, tile_z, delta, total, vehicle_id)
+	if tile_x == 127 and tile_z == 127 and (total > 0.00001 and total < 0.00009) and vehicle_id == -1 then
+		SSSW_DBG.check_stack(SSSW_DBG.expected_stack_onOilSpill)
 		return true
 	end
 	return false

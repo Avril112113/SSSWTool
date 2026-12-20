@@ -14,7 +14,7 @@ local SPECIAL_NAME = "SSSW_DBG"
 
 
 ---@class SSSWTool.Transformer_Tracing_Post : SSSWTool.Transformer
----@field config { mode:"simple"|"full", hookOnTick:boolean?, hookHttpReply:boolean?, hookOnCustomCommand:boolean? }
+---@field config { mode:"simple"|"full", hookOnTick:boolean?, hookOnOilSpill:boolean?, hookOnCustomCommand:boolean? }
 local TransformerDefs = {}
 
 
@@ -30,8 +30,8 @@ function TransformerDefs.check_config(config)
 	if config.hookOnTick == nil then
 		config.hookOnTick = true
 	end
-	if config.hookHttpReply == nil then
-		config.hookHttpReply = true
+	if config.hookOnOilSpill == nil then
+		config.hookOnOilSpill = true
 	end
 	if config.hookOnCustomCommand == nil then
 		config.hookOnCustomCommand = true
@@ -137,27 +137,27 @@ function TransformerDefs:_generate_onTick_code(node)
 					}}}
 				}
 			},
-			self.config.hookHttpReply and ASTNodes.index{
+			self.config.hookOnOilSpill and ASTNodes.index{
 				_parent = node, how = nil, expr = ASTNodes.name{_parent = node, name = SPECIAL_NAME},
 				index = ASTNodes.index{
-					_parent = node, how = ".", expr = ASTNodes.name{_parent = node, name = "_sendCheckStackHttp"},
+					_parent = node, how = ".", expr = ASTNodes.name{_parent = node, name = "_triggerOilSpill"},
 					index = ASTNodes.call{_parent = node, args = ASTNodes.expressionlist{_parent = node}}
 				}
 			}
-			or ASTNodes.LineComment{_parent = node, prefix = "--", value = " hookHttpReply is disabled, skipping _sendCheckStackHttp()"}
+			or ASTNodes.LineComment{_parent = node, prefix = "--", value = " hookOnOilSpill is disabled, skipping _triggerOilSpill()"}
 		}
 end
 
 ---@param self SSSWTool.Transformer_Tracing_Post|SSSWTool.Transformer_Tracing_File
 ---@param node SelenScript.ASTNodes.Node
 ---@return SelenScript.ASTNodes.if
-function TransformerDefs:_generate_httpReply_code(node)
+function TransformerDefs:_generate_onOilSpill_code(node)
 	return ASTNodes["if"]{
 			_parent = node,
 			condition = ASTNodes.index{
 				_parent = node, how = nil, expr = ASTNodes.name{_parent = node, name = SPECIAL_NAME},
 				index = ASTNodes.index{
-					_parent = node, how = ".", expr = ASTNodes.name{_parent = node, name = "_handleHttp"},
+					_parent = node, how = ".", expr = ASTNodes.name{_parent = node, name = "_handleOnOilSpill"},
 					index = ASTNodes.call{_parent = node, args = ASTNodes.expressionlist{_parent = node, ASTNodes.var_args{_parent = node}}}
 				}
 			},
@@ -187,7 +187,7 @@ function TransformerDefs:source(node)
 	local root_source = assert(self:_get_root_source(node), "root_source_node ~= nil")
 
 	root_source._hooked_onTick = root_source._hooked_onTick or node._hooked_onTick
-	root_source._hooked_httpReply = root_source._hooked_httpReply or node._hooked_httpReply
+	root_source._hooked_onOilSpill = root_source._hooked_onOilSpill or node._hooked_onOilSpill
 	root_source._hooked_onCustomCommand = root_source._hooked_onCustomCommand or node._hooked_onCustomCommand
 
 	self:_ensure_tracingblock(root_source)
@@ -199,7 +199,7 @@ function TransformerDefs:source(node)
 	end
 
 	-- Transforming is depth-first.
-	-- So, if `node == root_source` then we have finish transforming everything and can check if onTick or httpReply is missing.
+	-- So, if `node == root_source` then we have finish transforming everything and can check if onTick, onOilSpill or onCustomCommand is missing.
 	if node == root_source then
 		local block = self._SWAddon_TracingBlock
 		if not root_source._hooked_onTick and self.config.hookOnTick then
@@ -214,17 +214,17 @@ function TransformerDefs:source(node)
 			})
 			root_source._hooked_onTick = true
 		end
-		if not root_source._hooked_httpReply and self.config.hookHttpReply then
-			print_info("Missing httpReply callback, one has been created for tracing.")
+		if not root_source._hooked_onOilSpill and self.config.hookOnOilSpill then
+			print_info("Missing onOilSpill callback, one has been created for tracing.")
 			table.insert(block, ASTNodes.assign{
 				_parent = block, how = nil,
-				names = ASTNodes.varlist{_parent = block, ASTNodes.index{_parent = block, how = nil, expr = ASTNodes.name{_parent = block, name = "httpReply"}}},
+				names = ASTNodes.varlist{_parent = block, ASTNodes.index{_parent = block, how = nil, expr = ASTNodes.name{_parent = block, name = "onOilSpill"}}},
 				values = ASTNodes.expressionlist{_parent = block, ASTNodes["function"]{_parent = block, funcbody = ASTNodes.funcbody{_parent = block,
 					args = ASTNodes.parlist{_parent = block, ASTNodes.var_args{_parent = block}},
-					block = ASTNodes.block{_parent = block, self:_generate_httpReply_code(block)}
+					block = ASTNodes.block{_parent = block, self:_generate_onOilSpill_code(block)}
 				}}}
 			})
-			root_source._hooked_httpReply = true
+			root_source._hooked_onOilSpill = true
 		end
 		if not root_source._hooked_onCustomCommand and self.config.hookOnCustomCommand then
 			print_info("Missing onCustomCommand callback, one has been created for tracing.")

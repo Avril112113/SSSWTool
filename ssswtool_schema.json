@@ -37,7 +37,7 @@
 								{ "type": "object", "properties": {
 									"mode": { "oneOf": [ { "$ref": "#/$defs/SSSWToolTracingMode" } ] },
 									"hookOnTick": { "type": "boolean", "default": true },
-									"hookHttpReply": { "type": "boolean", "default": true, "description": "Also disables sending http request on port 0" },
+									"hookOnOilSpill": { "type": "boolean", "default": true },
 									"hookOnCustomCommand": { "type": "boolean", "default": true }
 								} }
 							]

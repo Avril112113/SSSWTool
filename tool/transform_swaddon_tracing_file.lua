@@ -17,7 +17,7 @@ local SPECIAL_NAME = "SSSW_DBG"
 
 ---@class SelenScript.ASTNodes.Source
 ---@field _hooked_onTick true?
----@field _hooked_httpReply true?
+---@field _hooked_onOilSpill true?
 ---@field _hooked_onCustomCommand true?
 ---@field _traces_info SSSWTool.Transformer_Tracing_File.TraceInfo[]?
 
@@ -38,7 +38,7 @@ local SPECIAL_NAME = "SSSW_DBG"
 
 
 ---@class SSSWTool.Transformer_Tracing_File : SSSWTool.Transformer
----@field config { mode:"simple"|"full", hookOnTick:boolean, hookHttpReply:boolean, hookOnCustomCommand:boolean }
+---@field config { mode:"simple"|"full", hookOnTick:boolean, hookOnOilSpill:boolean, hookOnCustomCommand:boolean }
 local TransformerDefs = {}
 
 
@@ -104,9 +104,9 @@ function TransformerDefs:funcbody(node)
 			if name == "onTick" and self.config.hookOnTick then
 				prepend_node = TracingPostDefs._generate_onTick_code(self, node)
 				root_source._hooked_onTick = true
-			elseif name == "httpReply" and self.config.hookHttpReply then
-				prepend_node = TracingPostDefs._generate_httpReply_code(self, node)
-				root_source._hooked_httpReply = true
+			elseif name == "onOilSpill" and self.config.hookOnOilSpill then
+				prepend_node = TracingPostDefs._generate_onOilSpill_code(self, node)
+				root_source._hooked_onOilSpill = true
 			elseif name == "onCustomCommand" and self.config.hookOnCustomCommand then
 				prepend_node = TracingPostDefs._generate_onCustomCommand_code(self, node)
 				root_source._hooked_onCustomCommand = true
@@ -127,9 +127,9 @@ function TransformerDefs:funcbody(node)
 						if name == "onTick" and self.config.hookOnTick then
 							prepend_node = TracingPostDefs._generate_onTick_code(self, node)
 							root_source._hooked_onTick = true
-						elseif name == "httpReply" and self.config.hookHttpReply then
-							prepend_node = TracingPostDefs._generate_httpReply_code(self, node)
-							root_source._hooked_httpReply = true
+						elseif name == "onOilSpill" and self.config.hookOnOilSpill then
+							prepend_node = TracingPostDefs._generate_onOilSpill_code(self, node)
+							root_source._hooked_onOilSpill = true
 						elseif name == "onCustomCommand" and self.config.hookOnCustomCommand then
 							prepend_node = TracingPostDefs._generate_onCustomCommand_code(self, node)
 							root_source._hooked_onCustomCommand = true

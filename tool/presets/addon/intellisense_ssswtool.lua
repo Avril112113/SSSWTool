@@ -50,11 +50,13 @@ SSSW_DBG.level = nil
 --- 	else
 --- 		SSSW_DBG.expected_stack_onTick = {"_ENV[name]"}
 --- 	end
---- 	SSSW_DBG.expected_stack_httpReply = SSSW_DBG.expected_stack_onTick
+--- 	SSSW_DBG.expected_stack_onOilSpill = SSSW_DBG.expected_stack_onTick
+--- 	SSSW_DBG.expected_stack_onCustomCommand = SSSW_DBG.expected_stack_onTick
 --- end
 --- ```
 SSSW_DBG.expected_stack_onTick = {}
-SSSW_DBG.expected_stack_httpReply = {}
+SSSW_DBG.expected_stack_onOilSpill = {}
+SSSW_DBG.expected_stack_onCustomCommand = {}
 
 --- The error handler is called when any error is detected, just before the stack is cleaned up.  
 --- The first argument is the top-most stack entry, which should be where the error occurred.  
@@ -64,6 +66,9 @@ SSSW_DBG.error_handler = nil
 
 ---@type fun(depth:integer?):string[]
 SSSW_DBG.stacktrace = nil
+
+---@type fun(expected:string[]):boolean # true when stack was to be deeper than expected and was shortened with error been logged.
+SSSW_DBG.check_stack = nil
 
 ---@type fun():SSSW_DBG.INFO
 SSSW_DBG.get_current_info = nil
